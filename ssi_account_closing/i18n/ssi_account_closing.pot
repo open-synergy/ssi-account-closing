@@ -14,6 +14,17 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ssi_account_closing
+#: code:addons/ssi_account_closing/models/account_period_closing_mapping.py:0
+#, python-format
+msgid ""
+"\n"
+"Context: Create period closing entry\n"
+"Database ID: %s\n"
+"Problem: Computation of mapping %s for account %s returned %s\n"
+"Solution: Fix the computation of the mapping\n"
+msgstr ""
+
+#. module: ssi_account_closing
 #: model:ir.model.fields,field_description:ssi_account_closing.field_account_period_closing__move_id
 msgid "# Accounting Entry"
 msgstr ""
@@ -625,6 +636,7 @@ msgstr ""
 
 #. module: ssi_account_closing
 #: model:ir.model.fields,field_description:ssi_account_closing.field_account_period_closing__rejected
+#: model:ir.model.fields.selection,name:ssi_account_closing.selection__account_period_closing__state__reject
 msgid "Rejected"
 msgstr ""
 
