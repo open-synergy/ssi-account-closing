@@ -19,9 +19,36 @@ odoo.define("ssi_account_closing.account_period_closing_type_tour", function (re
                     '.o_app[data-menu-xmlid="ssi_financial_accounting.menu_root_financial_accounting"]',
             },
             {
-                content: "Open the menu section",
+                // The Configuration section is the last one of the app and
+                // may be folded into the "+" overflow dropdown. Open that
+                // dropdown only then; otherwise the section itself matches
+                // first and nothing is clicked here.
+                content: "Open the overflow menu if Configuration is folded",
                 trigger:
-                    '.o_menu_sections [data-menu-xmlid="ssi_financial_accounting.menu_financial_accounting_configuration"]',
+                    ".o_menu_sections > li > " +
+                    '[data-menu-xmlid="ssi_financial_accounting.menu_financial_accounting_configuration"], ' +
+                    ".o_menu_sections li.o_extra_menu_items > a",
+                run: function () {
+                    if (this.$anchor.closest("li").hasClass("o_extra_menu_items")) {
+                        this.$anchor[0].click();
+                    }
+                },
+            },
+            {
+                // Directly visible: click the section to open its dropdown.
+                // Folded: the "+" dropdown already lists every section
+                // expanded and section headers ignore clicks, so only wait.
+                content: "Open the Configuration section if it is not folded",
+                trigger:
+                    ".o_menu_sections > li > " +
+                    '[data-menu-xmlid="ssi_financial_accounting.menu_financial_accounting_configuration"]' +
+                    ":not(.dropdown-item), " +
+                    ".o_menu_sections li.o_extra_menu_items.show > ul",
+                run: function () {
+                    if (this.$anchor.is("[data-menu-xmlid]")) {
+                        this.$anchor[0].click();
+                    }
+                },
             },
             {
                 content: "Open the menu",
@@ -81,8 +108,10 @@ odoo.define("ssi_account_closing.account_period_closing_type_tour", function (re
                     ".o_field_widget[name='mapping_ids'] .o_field_x2many_list_row_add a",
             },
             {
+                // Scoped to the dialog body: before the dialog is rendered,
+                // a bare selector would match the Name of the main form.
                 content: "Fill the line name",
-                trigger: "input[name='name']",
+                trigger: ".modal-body input[name='name']",
                 run: "text UI Mapping Line",
             },
             {
