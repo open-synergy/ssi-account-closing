@@ -7,12 +7,24 @@ msgstr ""
 "Project-Id-Version: Odoo Server 14.0\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Language-Team: Indonesian <https://tutur.undagi.io/projects/ssi-account-"
+"closing-14/ssi_account_closing/id/>\n"
+"Language: id\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Language: id\n"
+
+#. module: ssi_account_closing
+#: code:addons/ssi_account_closing/models/account_period_closing_mapping.py:0
+#, python-format
+msgid ""
+"\n"
+"Context: Create period closing entry\n"
+"Database ID: %s\n"
+"Problem: Computation of mapping %s for account %s returned %s\n"
+"Solution: Fix the computation of the mapping\n"
+msgstr ""
 
 #. module: ssi_account_closing
 #: model:ir.model.fields,field_description:ssi_account_closing.field_account_period_closing__move_id
@@ -626,6 +638,7 @@ msgstr ""
 
 #. module: ssi_account_closing
 #: model:ir.model.fields,field_description:ssi_account_closing.field_account_period_closing__rejected
+#: model:ir.model.fields.selection,name:ssi_account_closing.selection__account_period_closing__state__reject
 msgid "Rejected"
 msgstr ""
 
@@ -691,7 +704,8 @@ msgid ""
 "* Leave '/' to automatically generate number\n"
 "* Change '/' into any number/identifier to manually assign number.\n"
 "  Manual number assignment can be done in 'Draft' state\n"
-"  Only user with 'Can Manualy Assign Number' policy can manually assign number.\n"
+"  Only user with 'Can Manualy Assign Number' policy can manually assign "
+"number.\n"
 "* Transaction with number other than '/' can not be deleted."
 msgstr ""
 
