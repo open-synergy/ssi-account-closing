@@ -4,14 +4,14 @@
 > **Model:** `account.period_closing`\
 > **Menu:** Financial Accounting > Periodic Processing > Period Closings\
 > **Actor:** _Period Closing_ **Validator** group\
-> **State:** `cancel` → `draft`\
+> **State:** `cancel` | `reject` → `draft`\
 > **Requires:** `10-cancel`
 
 ## Pre-Condition
 
-- **Record:** Status is **Cancelled**.
-- **Config:** An active `policy.template` for this model grants `restart_ok` for state
-  that status to the actor's group.
+- **Record:** Status is **Cancelled** or **Rejected**.
+- **Config:** An active `policy.template` for this model grants `restart_ok` for that
+  status to the actor's group.
 - **Access:** User is in the _Period Closing_ **Validator** group.
 
 ## Flow
