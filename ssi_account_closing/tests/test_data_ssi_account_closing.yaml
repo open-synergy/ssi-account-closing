@@ -1171,3 +1171,226 @@ scenarios:
         expect_error:
           type: "UserError"
           message_contains: "You need to add a line"
+  - name: "Period closing - reject on a waiting document"
+    steps:
+      - step: "Account XRJ1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XRJ1"
+          code: "XRJ1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XRJ2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XRJ2"
+          code: "XRJ2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XARJ"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XARJ"
+          code: "XARJ"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal RJ"
+          code: "QRJ"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type RJ"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period RJ"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type RJ"
+          code: "CTRJ"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason RJ"
+          code: "RSNRJ"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Any",
+                  sequence: 5,
+                  python_computation: "AccountingNone",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Reject"
+        action: "call"
+        target: "closing"
+        method: "action_reject_approval"
+        as_user: "base.user_admin"
+      - step: "Closing is rejected without entry"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "reject"
+          move_id:
+            type: "value"
+            operator: "is_falsy"
+  - name: "Period closing - reject is refused on a draft"
+    steps:
+      - step: "Account XRD1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XRD1"
+          code: "XRD1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XRD2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XRD2"
+          code: "XRD2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XARD"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XARD"
+          code: "XARD"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal RD"
+          code: "QRD"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type RD"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period RD"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type RD"
+          code: "CTRD"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason RD"
+          code: "RSNRD"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Any",
+                  sequence: 5,
+                  python_computation: "AccountingNone",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Reject"
+        action: "call"
+        target: "closing"
+        method: "action_reject_approval"
+        as_user: "base.user_admin"
+        expect_error:
+          type: "UserError"
+          message_contains: "Document is not allowed to reject"
+      - step: "Closing stays draft"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "draft"

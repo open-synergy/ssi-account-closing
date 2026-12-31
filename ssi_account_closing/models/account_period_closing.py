@@ -167,6 +167,7 @@ class AccountPeriodClosing(models.Model):
         selection=[
             ("draft", "Draft"),
             ("confirm", "Waiting for Approval"),
+            ("reject", "Rejected"),
             ("done", "Done"),
             ("cancel", "Cancelled"),
         ],

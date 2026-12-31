@@ -31,6 +31,7 @@ Work Instruction
 * `Delete Period Closing <docs/account_period_closing/03-delete.html>`_
 * `Confirm Period Closing <docs/account_period_closing/04-confirm.html>`_
 * `Approve Period Closing <docs/account_period_closing/05-approve.html>`_
+* `Reject Period Closing <docs/account_period_closing/06-reject.html>`_
 * `Cancel Period Closing <docs/account_period_closing/10-cancel.html>`_
 * `Restart Period Closing <docs/account_period_closing/12-restart.html>`_
 * `Reset Document Number of Period Closing <docs/account_period_closing/13-reset-number.html>`_

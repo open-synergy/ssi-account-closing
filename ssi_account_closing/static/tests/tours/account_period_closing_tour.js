@@ -253,6 +253,76 @@ odoo.define("ssi_account_closing.account_period_closing_tour", function (require
         ]
     );
 
+    // IK: docs/account_period_closing/06-reject.md
+    tour.register(
+        "ssi_account_closing_period_closing_reject",
+        {
+            test: true,
+            url: "/web",
+        },
+        [
+            // ── Flow 1 — Open the Period Closings menu.
+            tour.stepUtils.showAppsMenuItem(),
+            {
+                content: "Open the Financial Accounting app",
+                trigger:
+                    '.o_app[data-menu-xmlid="ssi_financial_accounting.menu_root_financial_accounting"]',
+            },
+            {
+                content: "Open the menu section",
+                trigger:
+                    '.o_menu_sections [data-menu-xmlid="ssi_financial_accounting.menu_periodic_processing"]',
+            },
+            {
+                content: "Open the menu",
+                trigger:
+                    '.o_menu_sections [data-menu-xmlid="ssi_account_closing.period_closing_menu"]',
+            },
+            {
+                content: "The list is displayed",
+                trigger:
+                    ".o_control_panel .breadcrumb-item.active:contains(Period Closings)",
+                extra_trigger: ".o_list_view",
+                run: function () {
+                    // Assertion only.
+                },
+            },
+            // ── Flow 2 — Open the record to reject.
+            {
+                content: "Open the record",
+                trigger: ".o_data_row:contains(UI Reject Type) td.o_data_cell:first",
+            },
+            {
+                content: "The form is displayed",
+                trigger: ".o_form_view",
+                run: function () {
+                    // Assertion only.
+                },
+            },
+            // ── Flow 3 — Click Reject.
+            {
+                content: "Click Reject",
+                trigger: ".o_statusbar_buttons button[name='action_reject_approval']",
+                extra_trigger: ".o_form_view",
+            },
+            // ── Flow 4 — Click OK on the confirmation dialog.
+            {
+                content: "Confirm the dialog",
+                trigger: ".modal-footer button.btn-primary",
+            },
+            // ── Post-Condition — Status is Rejected.
+            {
+                content: "Status is Rejected",
+                trigger:
+                    ".o_statusbar_status .o_arrow_button[data-value='reject'].btn-primary",
+                extra_trigger: "body:not(:has(.modal))",
+                run: function () {
+                    // Assertion only.
+                },
+            },
+        ]
+    );
+
     // IK: docs/account_period_closing/10-cancel.md
     tour.register(
         "ssi_account_closing_period_closing_cancel",

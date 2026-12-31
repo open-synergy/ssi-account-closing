@@ -43,6 +43,9 @@ class TestUiAccountPeriodClosing(HttpSavepointCase):
         approve = cls._create_closing("UI Approve Type", "UIAPR")
         approve.with_user(cls.admin).action_confirm()
         approve.invalidate_cache()
+        reject = cls._create_closing("UI Reject Type", "UIRJT")
+        reject.with_user(cls.admin).action_confirm()
+        reject.invalidate_cache()
         cls._create_closing("UI Cancel Type", "UICAN")
 
     @classmethod
@@ -120,6 +123,15 @@ class TestUiAccountPeriodClosing(HttpSavepointCase):
         """
         self.start_tour(
             "/web", "ssi_account_closing_period_closing_approve", login="admin"
+        )
+
+    def test_reject(self):
+        """Run the reject tour for ``account.period_closing``.
+
+        IK: docs/account_period_closing/06-reject.md
+        """
+        self.start_tour(
+            "/web", "ssi_account_closing_period_closing_reject", login="admin"
         )
 
     def test_cancel(self):
