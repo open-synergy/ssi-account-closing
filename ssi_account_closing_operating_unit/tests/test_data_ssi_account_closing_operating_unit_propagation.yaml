@@ -1,0 +1,139 @@
+scenarios:
+  - name: "Period closing - operating unit is propagated to the journal entry"
+    steps:
+      - step: "Create partner of the second operating unit"
+        action: "create"
+        model: "res.partner"
+        save_as: "ou2_partner"
+        values:
+          name: "Propagation OU2 Partner"
+          is_company: true
+      - step: "Create second operating unit"
+        action: "create"
+        model: "operating.unit"
+        save_as: "ou2"
+        values:
+          name: "Propagation Operating Unit 2"
+          code: "PROPOU2"
+          partner_id: "REC: ou2_partner.id"
+      - step: "Create first account"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XOU1"
+          code: "XOU1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Create second account"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XOU2"
+          code: "XOU2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Propagation Closing Journal"
+          code: "POUJ"
+          type: "general"
+      - step: "Create date range type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Propagation Period Type"
+      - step: "Create date range period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Propagation Period 2024-01"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Create period closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Propagation Closing Type"
+          code: "PROPCT"
+          journal_id: "REC: journal.id"
+      - step: "Create period closing of the second operating unit"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          operating_unit_id: "REC: ou2.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Debit side",
+                  sequence: 5,
+                  python_computation: "100.0",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+            - [
+                0,
+                0,
+                {
+                  name: "Credit side",
+                  sequence: 10,
+                  python_computation: "-100.0",
+                  account_ids: [[6, 0, ["REC: equity.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve by a user whose default operating unit is another one"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+      - step: "Entry has the operating unit of the closing"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "done"
+          move_id.operating_unit_id:
+            type: "m2o"
+            expected: "REC: ou2"
+      - step: "Every journal item has the operating unit of the closing"
+        action: "search"
+        model: "account.move.line"
+        save_as: "move_lines"
+        domain:
+          - ["move_id", "=", "REC: closing.move_id.id"]
+          - ["operating_unit_id", "=", "REC: ou2.id"]
+        expect_count: 2
