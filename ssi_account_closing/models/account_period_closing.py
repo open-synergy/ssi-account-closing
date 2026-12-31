@@ -1,11 +1,21 @@
 # Copyright 2022 OpenSynergy Indonesia
 # Copyright 2022 PT. Simetri Sinergi Indonesia
-# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import api, fields, models
 
+from odoo.addons.ssi_decorator import ssi_decorator
 
-class AccountClosing(models.Model):
+
+class AccountPeriodClosing(models.Model):
+    """Closing document of an accounting period.
+
+    Moves the balances selected by the closing type mappings into their
+    destination accounts through a journal entry. The document follows a
+    draft, approval, done and cancel workflow; finishing it posts the entry
+    and cancelling it removes the entry.
+    """
+
     _name = "account.period_closing"
     _inherit = [
         "mixin.transaction_confirm",
@@ -89,6 +99,11 @@ class AccountClosing(models.Model):
         "type_id",
     )
     def _compute_allowed_period_ids(self):
+        """List the date ranges that may be chosen as the closing period.
+
+        A date range is allowed when its type is one of the period types of
+        ``type_id``. The list is empty while no closing type is chosen.
+        """
         DateRange = self.env["date.range"]
         for record in self:
             result = []
@@ -160,9 +175,15 @@ class AccountClosing(models.Model):
         readonly=True,
     )
 
+    @ssi_decorator.insert_on_form_view()
+    def _insert_form_element(self, view_arch):
+        if self._automatically_insert_view_element:
+            view_arch = self._reconfigure_statusbar_visible(view_arch)
+        return view_arch
+
     @api.model
     def _get_policy_field(self):
-        res = super(AccountClosing, self)._get_policy_field()
+        res = super(AccountPeriodClosing, self)._get_policy_field()
         policy_field = [
             "confirm_ok",
             "approve_ok",
@@ -177,23 +198,41 @@ class AccountClosing(models.Model):
         return res
 
     def action_done(self):
-        _super = super(AccountClosing, self)
+        """Finish the closing and post its accounting entry.
+
+        Runs the standard done transition, then creates and posts the
+        journal entry of each document with elevated rights.
+        """
+        _super = super(AccountPeriodClosing, self)
         _super.action_done()
         for record in self.sudo():
             record._create_accounting_entry()
 
     def action_cancel(self, cancel_reason=False):
-        _super = super(AccountClosing, self)
+        """Cancel the closing and remove its accounting entry.
+
+        Runs the standard cancel transition, then deletes the journal entry
+        of each document with elevated rights.
+
+        :param cancel_reason: cancellation reason record, if any
+        """
+        _super = super(AccountPeriodClosing, self)
         _super.action_cancel(cancel_reason)
         for record in self.sudo():
             record._unlink_accounting_entry()
 
     def _unlink_accounting_entry(self):
+        """Force delete the journal entry linked in ``move_id``, if any."""
         self.ensure_one()
         if self.move_id:
             self.move_id.with_context(force_delete=True).unlink()
 
     def _create_accounting_entry(self):
+        """Create and post the closing journal entry.
+
+        Builds the entry from :meth:`_prepare_account_move`, posts it and
+        stores it in ``move_id``.
+        """
         self.ensure_one()
         AccountMove = self.env["account.move"]
         move = AccountMove.with_context(check_move_validity=False).create(
@@ -209,6 +248,13 @@ class AccountClosing(models.Model):
         )
 
     def _prepare_account_move(self):
+        """Build the ``account.move`` values of the closing entry.
+
+        The lines come from every record of ``mapping_ids``. Extension
+        point: override to add values to the journal entry.
+
+        :return: dict of ``account.move`` values
+        """
         self.ensure_one()
         lines = []
         for mapping in self.mapping_ids:
@@ -248,6 +294,11 @@ class AccountClosing(models.Model):
         "type_id",
     )
     def onchange_mapping_ids(self):
+        """Rebuild ``mapping_ids`` from the mappings of the closing type.
+
+        Existing lines are cleared, then one line is prepared for each
+        mapping defined on ``type_id``.
+        """
         self.mapping_ids = False
         result = []
         if self.type_id:
