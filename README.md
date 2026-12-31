@@ -18,8 +18,8 @@ Available addons
 ----------------
 addon | version | maintainers | summary
 --- | --- | --- | ---
-[ssi_account_closing](ssi_account_closing/) | 14.0.1.1.6 |  | Period Closing
-[ssi_account_closing_operating_unit](ssi_account_closing_operating_unit/) | 14.0.1.0.2 |  | Period Closing + Operating Unit
+[ssi_account_closing](ssi_account_closing/) | 14.0.1.1.7 |  | Period Closing
+[ssi_account_closing_operating_unit](ssi_account_closing_operating_unit/) | 14.0.1.0.3 |  | Period Closing + Operating Unit
 
 [//]: # (end addons)
 
