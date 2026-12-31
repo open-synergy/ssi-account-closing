@@ -9,6 +9,14 @@ Period Closing + Operating Unit
 Glue module that adds Operating Unit support to the Period Closing module.
 Extends ``account.period_closing`` with ``mixin.single_operating_unit``, so
 period closing documents can be scoped and restricted per operating unit.
+The accounting entry of a finished period closing, including all its journal
+items, takes the operating unit of the period closing document.
+
+
+Work Instruction
+================
+
+* `Create Period Closing <docs/account_period_closing/01-create.html>`_
 
 
 Bug Tracker

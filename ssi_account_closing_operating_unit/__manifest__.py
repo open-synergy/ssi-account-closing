@@ -14,10 +14,13 @@
     "depends": [
         "ssi_account_closing",
         "ssi_operating_unit_mixin",
+        "ssi_financial_accounting_operating_unit",
+        "web_tour",
     ],
     "data": [
         "security/res_group/account_period_closing.xml",
         "security/ir_rule/account_period_closing.xml",
-        "view/account_period_closing.xml",
+        "views/assets.xml",
+        "views/account_period_closing.xml",
     ],
 }
