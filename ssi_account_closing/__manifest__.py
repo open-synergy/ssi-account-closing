@@ -20,6 +20,7 @@
         "date_range",
         "ssi_duration_mixin",
         "mis_builder",
+        "web_tour",
     ],
     "data": [
         "security/ir_module_category_data.xml",
@@ -31,6 +32,7 @@
         "data/approval_template_data.xml",
         "data/policy_template_data.xml",
         "data/account_journal_data.xml",
+        "views/assets.xml",
         "views/account_period_closing_type_views.xml",
         "views/account_period_closing_views.xml",
     ],

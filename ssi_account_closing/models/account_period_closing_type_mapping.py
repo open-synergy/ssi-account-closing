@@ -3,11 +3,17 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.tools.safe_eval import safe_eval
 
 
 class AccountPeriodClosingTypeMapping(models.Model):
+    """Mapping template of a period closing type.
+
+    Defines one closing step: the computation and the domain selecting the
+    accounts it applies to. Closing documents copy these lines.
+    """
+
     _name = "account.period_closing_type_mapping"
     _description = "Period Closing Type Mapping"
     _order = "sequence, id"
@@ -36,7 +42,15 @@ class AccountPeriodClosingTypeMapping(models.Model):
         default="[]",
     )
 
+    @api.depends(
+        "destination_account_domain",
+    )
     def _compute_destination_account_ids(self):
+        """List the accounts matched by ``destination_account_domain``.
+
+        The domain text is evaluated and searched on ``account.account``.
+        The result follows every change of the domain.
+        """
         Account = self.env["account.account"]
         for record in self:
             domain = safe_eval(record.destination_account_domain, {})
