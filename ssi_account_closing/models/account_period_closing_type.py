@@ -7,6 +7,12 @@ from odoo import fields, models
 
 
 class AccountPeriodClosingType(models.Model):
+    """Configuration of one kind of period closing.
+
+    Sets the default journal, the period types that may be closed and the
+    mappings copied into the closing documents.
+    """
+
     _name = "account.period_closing_type"
     _inherit = ["mixin.master_data"]
     _description = "Period Closing Type"

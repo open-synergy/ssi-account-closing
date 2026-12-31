@@ -15,6 +15,22 @@ msgstr ""
 "Language: id\n"
 
 #. module: ssi_account_closing
+#: code:addons/ssi_account_closing/models/account_period_closing_mapping.py:0
+#, python-format
+msgid ""
+"\n"
+"Context: Create period closing entry\n"
+"Database ID: %s\n"
+"Problem: Computation of mapping %s for account %s returned %s\n"
+"Solution: Fix the computation of the mapping\n"
+msgstr ""
+"\n"
+"Konteks: Membuat jurnal penutupan periode\n"
+"ID Basis Data: %s\n"
+"Masalah: Perhitungan pemetaan %s untuk akun %s menghasilkan %s\n"
+"Solusi: Perbaiki perhitungan pemetaan tersebut\n"
+
+#. module: ssi_account_closing
 #: model:ir.model.fields,field_description:ssi_account_closing.field_account_period_closing__move_id
 msgid "# Accounting Entry"
 msgstr ""

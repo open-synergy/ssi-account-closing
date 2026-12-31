@@ -1,0 +1,1173 @@
+scenarios:
+  - name: "Period closing type - create, rename and delete"
+    steps:
+      - step: "Create closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "CRUD type"
+          code: "CRUD1"
+      - step: "Assert name"
+        action: "assert"
+        target: "closing_type"
+        asserts:
+          name:
+            type: "value"
+            expected: "CRUD type"
+      - step: "Rename"
+        action: "write"
+        target: "closing_type"
+        values:
+          name: "CRUD type renamed"
+      - step: "Assert renamed"
+        action: "assert"
+        target: "closing_type"
+        asserts:
+          name:
+            type: "value"
+            expected: "CRUD type renamed"
+      - step: "Delete"
+        action: "unlink"
+        target: "closing_type"
+      - step: "Verify deleted"
+        action: "search"
+        model: "account.period_closing_type"
+        save_as: "none"
+        domain:
+          - ["code", "=", "CRUD1"]
+        expect_count: 0
+  - name: "Mapping type - destination accounts follow the domain"
+    steps:
+      - step: "Account XPD1"
+        action: "create"
+        model: "account.account"
+        save_as: "first"
+        values:
+          name: "Closing test XPD1"
+          code: "XPD1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XPD2"
+        action: "create"
+        model: "account.account"
+        save_as: "second"
+        values:
+          name: "Closing test XPD2"
+          code: "XPD2"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Create closing type with two mappings"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Domain type"
+          code: "DOMN1"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Domain mapping",
+                  destination_account_domain: "[('code','=','XPD1')]",
+                },
+              ]
+            - [0, 0, {name: "Default mapping", sequence: 10}]
+      - step: "Find the domain mapping"
+        action: "search"
+        model: "account.period_closing_type_mapping"
+        save_as: "mapping"
+        domain:
+          - ["name", "=", "Domain mapping"]
+          - ["type_id", "=", "REC: closing_type.id"]
+      - step: "Find the default mapping"
+        action: "search"
+        model: "account.period_closing_type_mapping"
+        save_as: "default_mapping"
+        domain:
+          - ["name", "=", "Default mapping"]
+          - ["type_id", "=", "REC: closing_type.id"]
+      - step: "Default domain matches accounts"
+        action: "assert"
+        target: "default_mapping"
+        asserts:
+          destination_account_ids:
+            type: "value"
+            operator: "is_truthy"
+      - step: "Domain matches exactly that account"
+        action: "assert"
+        target: "mapping"
+        asserts:
+          destination_account_ids:
+            type: "m2m"
+            check: "exact"
+            expected_records: ["REC: first"]
+      - step: "Changing the domain in the form updates the accounts"
+        action: "form"
+        target: "mapping"
+        save: false
+        ops:
+          - {set: {destination_account_domain: "[('code','in',['XPD1','XPD2'])]"}}
+          - {
+              assert:
+                {
+                  destination_account_ids:
+                    {type: "m2m", check: "count", expected_count: 2},
+                },
+            }
+      - step: "Write another domain"
+        action: "write"
+        target: "mapping"
+        values:
+          destination_account_domain: "[('code','=','XPD2')]"
+      - step: "Accounts follow the written domain"
+        action: "assert"
+        target: "mapping"
+        asserts:
+          destination_account_ids:
+            type: "m2m"
+            check: "exact"
+            expected_records: ["REC: second"]
+      - step: "Write a domain without match"
+        action: "write"
+        target: "mapping"
+        values:
+          destination_account_domain: "[('code','=','NOMATCH')]"
+      - step: "No account is left"
+        action: "assert"
+        target: "mapping"
+        asserts:
+          destination_account_ids:
+            type: "m2m"
+            check: "count"
+            expected_count: 0
+  - name: "Period closing - allowed periods follow the closing type"
+    steps:
+      - step: "Account XAL1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XAL1"
+          code: "XAL1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XAL2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XAL2"
+          code: "XAL2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAAL"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAAL"
+          code: "XAAL"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal AL"
+          code: "QAL"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type AL"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period AL"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type AL"
+          code: "CTAL"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason AL"
+          code: "RSNAL"
+          global_use: true
+      - step: "Type with period type"
+        action: "write"
+        target: "closing_type"
+        values:
+          period_type_ids:
+            - [6, 0, ["REC: period_type.id"]]
+      - step: "Type without period type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "empty_type"
+        values:
+          name: "No period type"
+          code: "NOPT1"
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Any",
+                  sequence: 5,
+                  python_computation: "AccountingNone",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Fixture period is allowed"
+        action: "assert"
+        target: "closing"
+        asserts:
+          allowed_period_ids:
+            type: "m2m"
+            check: "contains"
+            expected_records: ["REC: period"]
+      - step: "Switch to the type without period type"
+        action: "write"
+        target: "closing"
+        values:
+          type_id: "REC: empty_type.id"
+      - step: "No period is allowed"
+        action: "assert"
+        target: "closing"
+        asserts:
+          allowed_period_ids:
+            type: "m2m"
+            check: "count"
+            expected_count: 0
+  - name: "Period closing - onchange of type and period in the form"
+    steps:
+      - step: "Account XOC1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XOC1"
+          code: "XOC1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XOC2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XOC2"
+          code: "XOC2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAOC"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAOC"
+          code: "XAOC"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal OC"
+          code: "QOC"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type OC"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period OC"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type OC"
+          code: "CTOC"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason OC"
+          code: "RSNOC"
+          global_use: true
+      - step: "Type gets period type and mappings"
+        action: "write"
+        target: "closing_type"
+        values:
+          period_type_ids:
+            - [6, 0, ["REC: period_type.id"]]
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Copied mapping",
+                  destination_account_domain: "[('code','=','XOC1')]",
+                },
+              ]
+      - step: "Form fills journal, mappings and dates"
+        action: "form"
+        model: "account.period_closing"
+        save: false
+        ops:
+          - {set: {type_id: "REC: closing_type"}}
+          - {
+              assert:
+                {
+                  journal_id: {type: "m2o", expected: "REC: journal"},
+                  mapping_ids: {type: "o2m", check: "count", expected_count: 1},
+                },
+            }
+          - {set: {period_id: "REC: period"}}
+          - {
+              assert:
+                {
+                  date_start:
+                    {type: "value", expected: "EVAL: datetime(2024, 1, 1).date()"},
+                  date_end:
+                    {type: "value", expected: "EVAL: datetime(2024, 1, 31).date()"},
+                },
+            }
+  - name: "Period closing - confirm, approve, done and cancel"
+    steps:
+      - step: "Account XWF1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XWF1"
+          code: "XWF1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XWF2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XWF2"
+          code: "XWF2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAWF"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAWF"
+          code: "XAWF"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal WF"
+          code: "QWF"
+          type: "general"
+      - step: "Income journal entry in the period"
+        action: "create"
+        model: "account.move"
+        save_as: "entry"
+        values:
+          journal_id: "REC: journal.id"
+          date: "2024-01-10"
+          line_ids:
+            - [0, 0, {account_id: "REC: asset.id", debit: 1000}]
+            - [0, 0, {account_id: "REC: income.id", credit: 1000}]
+      - step: "Post the income entry"
+        action: "call"
+        target: "entry"
+        method: "action_post"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type WF"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period WF"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type WF"
+          code: "CTWF"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason WF"
+          code: "RSNWF"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Income",
+                  sequence: 5,
+                  python_computation: "-balp[account]",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+            - [
+                0,
+                0,
+                {
+                  name: "Retained",
+                  sequence: 10,
+                  python_computation: "balp[XWF1]",
+                  account_ids: [[6, 0, ["REC: equity.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+      - step: "Entry is posted"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "done"
+          move_id:
+            type: "value"
+            operator: "is_truthy"
+          move_id.state:
+            type: "value"
+            expected: "posted"
+          move_id.amount_total:
+            type: "value"
+            expected: 1000.0
+          move_id.line_ids:
+            type: "o2m"
+            check: "count"
+            expected_count: 2
+      - step: "Cancel through the wizard"
+        action: "wizard"
+        model: "base.select_cancel_reason"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        values:
+          cancel_reason_id: "REC: reason"
+      - step: "Closing is cancelled without entry"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "cancel"
+          move_id:
+            type: "value"
+            operator: "is_falsy"
+      - step: "Entry lines are deleted"
+        action: "search"
+        model: "account.move.line"
+        save_as: "lines"
+        domain:
+          - ["account_id", "=", "REC: equity.id"]
+        expect_count: 0
+  - name: "Period closing - approval is refused on a draft"
+    steps:
+      - step: "Account XNG1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XNG1"
+          code: "XNG1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XNG2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XNG2"
+          code: "XNG2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XANG"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XANG"
+          code: "XANG"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal NG"
+          code: "QNG"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type NG"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period NG"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type NG"
+          code: "CTNG"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason NG"
+          code: "RSNNG"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Any",
+                  sequence: 5,
+                  python_computation: "AccountingNone",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        expect_error:
+          type: "UserError"
+  - name: "Period closing - integer results create journal lines"
+    steps:
+      - step: "Account XIN1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XIN1"
+          code: "XIN1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XIN2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XIN2"
+          code: "XIN2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAIN"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAIN"
+          code: "XAIN"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal IN"
+          code: "QIN"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type IN"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period IN"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type IN"
+          code: "CTIN"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason IN"
+          code: "RSNIN"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Debit",
+                  sequence: 5,
+                  python_computation: "100",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+            - [
+                0,
+                0,
+                {
+                  name: "Credit",
+                  sequence: 10,
+                  python_computation: "-100",
+                  account_ids: [[6, 0, ["REC: equity.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+      - step: "Entry is posted"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "done"
+          move_id:
+            type: "value"
+            operator: "is_truthy"
+          move_id.state:
+            type: "value"
+            expected: "posted"
+          move_id.amount_total:
+            type: "value"
+            expected: 100.0
+          move_id.line_ids:
+            type: "o2m"
+            check: "count"
+            expected_count: 2
+  - name: "Period closing - account placeholder keeps the move line domain"
+    steps:
+      - step: "Account XAN1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XAN1"
+          code: "XAN1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XAN2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XAN2"
+          code: "XAN2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAAN"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAAN"
+          code: "XAAN"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal AN"
+          code: "QAN"
+          type: "general"
+      - step: "Income journal entry in the period"
+        action: "create"
+        model: "account.move"
+        save_as: "entry"
+        values:
+          journal_id: "REC: journal.id"
+          date: "2024-01-10"
+          line_ids:
+            - [0, 0, {account_id: "REC: asset.id", debit: 1000}]
+            - [0, 0, {account_id: "REC: income.id", credit: 1000}]
+      - step: "Post the income entry"
+        action: "call"
+        target: "entry"
+        method: "action_post"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type AN"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period AN"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type AN"
+          code: "CTAN"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason AN"
+          code: "RSNAN"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Income",
+                  sequence: 5,
+                  python_computation:
+                    "balp[account][('analytic_account_id', '=', False)]",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+            - [
+                0,
+                0,
+                {
+                  name: "Retained",
+                  sequence: 10,
+                  python_computation: "-balp[XAN1]",
+                  account_ids: [[6, 0, ["REC: equity.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+      - step: "Entry is posted"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "done"
+          move_id:
+            type: "value"
+            operator: "is_truthy"
+          move_id.state:
+            type: "value"
+            expected: "posted"
+          move_id.amount_total:
+            type: "value"
+            expected: 1000.0
+          move_id.line_ids:
+            type: "o2m"
+            check: "count"
+            expected_count: 2
+  - name: "Period closing - broken computation is reported"
+    steps:
+      - step: "Account XER1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XER1"
+          code: "XER1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XER2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XER2"
+          code: "XER2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XAER"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XAER"
+          code: "XAER"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal ER"
+          code: "QER"
+          type: "general"
+      - step: "Income journal entry in the period"
+        action: "create"
+        model: "account.move"
+        save_as: "entry"
+        values:
+          journal_id: "REC: journal.id"
+          date: "2024-01-10"
+          line_ids:
+            - [0, 0, {account_id: "REC: asset.id", debit: 1000}]
+            - [0, 0, {account_id: "REC: income.id", credit: 1000}]
+      - step: "Post the income entry"
+        action: "call"
+        target: "entry"
+        method: "action_post"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type ER"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period ER"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type ER"
+          code: "CTER"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason ER"
+          code: "RSNER"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Broken",
+                  sequence: 5,
+                  python_computation: "balp[account] +",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        expect_error:
+          type: "UserError"
+          message_contains: "Computation of mapping"
+  - name: "Period closing - AccountingNone only raises the empty entry error"
+    steps:
+      - step: "Account XNO1"
+        action: "create"
+        model: "account.account"
+        save_as: "income"
+        values:
+          name: "Closing test XNO1"
+          code: "XNO1"
+          user_type_id: "REF: account.data_account_type_revenue"
+      - step: "Account XNO2"
+        action: "create"
+        model: "account.account"
+        save_as: "equity"
+        values:
+          name: "Closing test XNO2"
+          code: "XNO2"
+          user_type_id: "REF: account.data_account_type_equity"
+      - step: "Account XANO"
+        action: "create"
+        model: "account.account"
+        save_as: "asset"
+        values:
+          name: "Closing test XANO"
+          code: "XANO"
+          user_type_id: "REF: account.data_account_type_current_assets"
+      - step: "Closing journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Closing journal NO"
+          code: "QNO"
+          type: "general"
+      - step: "Period type"
+        action: "create"
+        model: "date.range.type"
+        save_as: "period_type"
+        values:
+          name: "Closing period type NO"
+      - step: "Period"
+        action: "create"
+        model: "date.range"
+        save_as: "period"
+        values:
+          name: "Closing period NO"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: period_type.id"
+      - step: "Closing type"
+        action: "create"
+        model: "account.period_closing_type"
+        save_as: "closing_type"
+        values:
+          name: "Closing type NO"
+          code: "CTNO"
+          journal_id: "REC: journal.id"
+      - step: "Cancel reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "reason"
+        values:
+          name: "Reason NO"
+          code: "RSNNO"
+          global_use: true
+      - step: "Create period closing"
+        action: "create"
+        model: "account.period_closing"
+        save_as: "closing"
+        values:
+          date: "2024-01-31"
+          date_start: "2024-01-01"
+          date_end: "2024-01-31"
+          type_id: "REC: closing_type.id"
+          period_id: "REC: period.id"
+          journal_id: "REC: journal.id"
+          mapping_ids:
+            - [
+                0,
+                0,
+                {
+                  name: "Nothing",
+                  sequence: 5,
+                  python_computation: "AccountingNone",
+                  account_ids: [[6, 0, ["REC: income.id"]]],
+                },
+              ]
+      - step: "Confirm"
+        action: "call"
+        target: "closing"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Waiting approval state refreshed"
+        action: "assert"
+        target: "closing"
+        refresh: true
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+      - step: "Approve"
+        action: "call"
+        target: "closing"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        expect_error:
+          type: "UserError"
+          message_contains: "You need to add a line"
